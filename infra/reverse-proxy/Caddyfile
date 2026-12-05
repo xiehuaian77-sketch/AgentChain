@@ -1,0 +1,24 @@
+# Automatic HTTPS TLS Reverse Proxy for AgentChain (Caddy 2)
+# Set APP_DOMAIN=app.yourdomain.com in .env.production
+
+{$APP_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    handle /api/* {
+        reverse_proxy api:8000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        reverse_proxy web:3000
+    }
+}

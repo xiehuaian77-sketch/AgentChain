@@ -1,0 +1,100 @@
+# Production Docker Compose for AgentChain (Base Sepolia MVP)
+# Usage:
+#   1. Copy .env.production.example to .env.production and fill real secrets
+#   2. docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#   3. docker compose -f docker-compose.prod.yml exec api alembic upgrade head
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentchain-prod-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentchain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-agentchain}
+    # Do NOT expose 5432 to public host interface in production
+    volumes:
+      - agentchain_prod_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentchain} -d ${POSTGRES_DB:-agentchain}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: agentchain-prod-api
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: ${ENV_FILE:-.env.production}
+        required: false
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      MAINNET_WRITE_ENABLED: "false"
+      SESSION_COOKIE_SECURE: "true"
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agentchain}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-agentchain}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${APP_DOMAIN:?APP_DOMAIN must be set}
+        NEXT_PUBLIC_ACTIVE_CHAIN_ID: ${ACTIVE_CHAIN_ID:-84532}
+        NEXT_PUBLIC_DEMO_REGISTRY_ADDRESS: ${DEMO_REGISTRY_ADDRESS:-}
+    container_name: agentchain-prod-web
+    restart: always
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: agentchain-prod-caddy
+    restart: always
+    depends_on:
+      - web
+      - api
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN must be set}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/reverse-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - agentchain_caddy_data:/data
+      - agentchain_caddy_config:/config
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  agentchain_prod_pgdata:
+  agentchain_caddy_data:
+  agentchain_caddy_config:
