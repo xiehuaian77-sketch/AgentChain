@@ -41,7 +41,25 @@ def test_production_safety_rejects_default_secret_insecure_cookie_wildcard_and_m
             mainnet_write_enabled=True,
         ).validate_production_safety()
 
-    # 5. Properly configured production settings pass validation (including cross-site SameSite=none)
+    # 5. SameSite=none without Secure=true is always rejected (even outside production)
+    with pytest.raises(ValueError, match="SESSION_COOKIE_SAMESITE=none"):
+        Settings(
+            app_env="staging",
+            session_cookie_samesite="none",
+            session_cookie_secure=False,
+        ).validate_production_safety()
+
+    # 6. Wildcard SIWE_ALLOWED_DOMAINS rejected in production
+    with pytest.raises(ValueError, match="SIWE_ALLOWED_DOMAINS"):
+        Settings(
+            app_env="production",
+            session_secret="a" * 48,
+            session_cookie_secure=True,
+            cors_origins="https://app.agentchain.example.com",
+            siwe_allowed_domains="*",
+        ).validate_production_safety()
+
+    # 7. Properly configured production settings pass validation (including cross-site SameSite=none)
     valid_prod = Settings(
         app_env="production",
         session_secret="9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a3210",
