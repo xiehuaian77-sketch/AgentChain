@@ -7,6 +7,24 @@
 
 ---
 
+## 0. 已验证正式测试网部署记录
+
+| 字段 | 值 |
+| --- | --- |
+| **Network** | Base Sepolia |
+| **Chain ID** | `84532` |
+| **Contract** | `0xeD751070AbDF02b6Cce845E2228DCd6bbAbc91F3` |
+| **Deployment TX** | `0x16c7502f6e5f16f7ba72168799d3355f0602bec6110f6f86faa22330f6865cde` |
+| **Block** | `68982768` |
+| **Explorer** | https://sepolia.basescan.org/address/0xeD751070AbDF02b6Cce845E2228DCd6bbAbc91F3 |
+
+### 环境变量配置说明（后端 & 前端必须保持一致）
+- **后端（`.env` / Render）**：`DEMO_REGISTRY_ADDRESS=0xeD751070AbDF02b6Cce845E2228DCd6bbAbc91F3`
+- **前端（`.env` / Vercel）**：`NEXT_PUBLIC_DEMO_REGISTRY_ADDRESS=0xeD751070AbDF02b6Cce845E2228DCd6bbAbc91F3`
+- 说明：公开链上合约地址非敏感密钥，但**切勿**将 `.env`、部署私钥、助记词或 `LLM_API_KEY` 提交至 Git 仓库。
+
+---
+
 ## 1. 部署前安全检查
 
 1. 确认仅使用 **Base Sepolia 测试网专用钱包**（仅含少量测试 ETH，禁止使用主网资金钱包）。

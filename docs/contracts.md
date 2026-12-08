@@ -7,6 +7,7 @@
 - **部署脚本**: `contracts/script/DeployDemoRegistry.s.sol`
 - **编译器版本**: `Solidity ^0.8.26`（Foundry `forge 1.10.1`）
 - **目标测试网**: Base Sepolia（`chain_id = 84532`）
+- **已部署合约地址**: `0xeD751070AbDF02b6Cce845E2228DCd6bbAbc91F3`（Block `68982768`，TX: `0x16c7502f6e5f16f7ba72168799d3355f0602bec6110f6f86faa22330f6865cde`）
 
 ### 设计定位
 `DemoRegistry` 是一个极简、**完全非托管（Non-Custodial）** 的链上内容哈希存证合约，用于演示 AgentChain「受控固定 ABI 生成交易草案 → 链上 `eth_call` 预演 → 用户钱包人工核对与签名 → 链上回执强一致性核验」的安全闭环。
