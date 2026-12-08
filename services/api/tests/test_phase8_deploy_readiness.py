@@ -41,11 +41,12 @@ def test_production_safety_rejects_default_secret_insecure_cookie_wildcard_and_m
             mainnet_write_enabled=True,
         ).validate_production_safety()
 
-    # 5. Properly configured production settings pass validation
+    # 5. Properly configured production settings pass validation (including cross-site SameSite=none)
     valid_prod = Settings(
         app_env="production",
         session_secret="9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a3210",
         session_cookie_secure=True,
+        session_cookie_samesite="none",
         cors_origins="https://app.agentchain.example.com",
         mainnet_write_enabled=False,
     )

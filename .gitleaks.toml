@@ -1,0 +1,20 @@
+title = "AgentChain Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow synthetic dummy secret strings used strictly in automated security unit tests"
+paths = [
+  '''^services/api/tests/test_blockchain_mock\.py$''',
+  '''^services/api/tests/test_phase7_security_audit\.py$''',
+  '''^services/api/tests/test_phase8_deploy_readiness\.py$''',
+  '''^services/api/tests/test_agent_phase5\.py$''',
+]
+regexes = [
+  '''0x0000000000000000000000000000000000000000000000000000000000000001''',
+  '''sk-testsecretkey1234567890''',
+  '''sk-anothersecret987654321''',
+  '''sk-test-fake-key-for-unit-test''',
+  '''9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a3210''',
+]
