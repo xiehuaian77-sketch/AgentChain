@@ -43,8 +43,9 @@ forge test -vv
 ```bash
 cd contracts
 # 推荐使用 Foundry keystore（cast wallet import）或仅在当前终端会话导出临时测试网私钥
-forge script script/DeployDemoRegistry.s.sol:DeployDemoRegistry \
+forge script script/DeployDemoRegistry.s.sol:DeployDemoRegistryScript \
   --rpc-url https://sepolia.base.org \
+  --account <your-base-sepolia-keystore> \
   --broadcast \
   --verify
 ```
