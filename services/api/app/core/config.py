@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,6 +40,7 @@ class Settings(BaseSettings):
     session_secret: str = "dev-session-secret-change-in-production-min-32-chars"
     session_cookie_name: str = "agentchain_session"
     session_cookie_secure: bool = False
+    session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     session_ttl_hours: int = Field(default=24, ge=1, le=168)
     siwe_allowed_domains: str = "localhost:3000,127.0.0.1:3000,localhost,127.0.0.1"
     siwe_nonce_ttl_minutes: int = Field(default=5, ge=1, le=30)
@@ -81,9 +83,11 @@ class Settings(BaseSettings):
         return v
 
     def validate_production_safety(self) -> None:
-        """Fail fast on insecure misconfigurations when APP_ENV=production."""
+        """Fail fast on insecure misconfigurations across environments and production."""
         if self.mainnet_write_enabled:
             raise ValueError("MAINNET_WRITE_ENABLED must remain false in MVP.")
+        if self.session_cookie_samesite == "none" and not self.session_cookie_secure:
+            raise ValueError("SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true.")
         if self.app_env.strip().lower() != "production":
             return
         sec = self.session_secret.strip()
@@ -95,8 +99,10 @@ class Settings(BaseSettings):
             raise ValueError("Production requires a strong random SESSION_SECRET (>= 32 chars).")
         if not self.session_cookie_secure:
             raise ValueError("Production requires SESSION_COOKIE_SECURE=true (HTTPS).")
-        if any(origin == "*" for origin in self.cors_origin_list):
-            raise ValueError("Production CORS_ORIGINS must not contain wildcard '*'.")
+        if not self.cors_origin_list or any(origin == "*" for origin in self.cors_origin_list):
+            raise ValueError("Production CORS_ORIGINS must be explicit and not contain wildcard '*'.")
+        if not self.siwe_allowed_domain_set or "*" in self.siwe_allowed_domain_set:
+            raise ValueError("Production SIWE_ALLOWED_DOMAINS must be explicit and not contain '*'.")
 
     @property
     def active_chain(self) -> ChainConfig:
